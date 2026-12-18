@@ -225,7 +225,7 @@ function toneFrom(fr){
   const std=p.length?Math.sqrt(p.reduce((a,b)=>a+(b-mean)**2,0)/p.length):0;
   const loud=energy>0.05,expr=std>35;
   const tone=loud&&expr?"Energetic":!loud&&!expr?"Calm / flat":loud?"Firm / intense":"Soft / expressive";
-  return {tone,pitch:Math.round(mean),std:Math.round(std)};
+  return {tone,pitch:Math.round(mean),std:Math.round(std),energy:Math.round(energy*1000)/1000};
 }
 
 // ---------- UI ----------
@@ -240,6 +240,14 @@ function show(text,s,tn){
   $("score").textContent=(s.score>0?"+":"")+s.score;
   $("tone").textContent=tn?tn.tone:"—";
   $("pitch").textContent=tn&&tn.pitch?tn.pitch:"—";
+  $("chipLabel").textContent=s.label.toUpperCase();
+  $("chipScore").textContent=(s.score>0?"+":"")+s.score;
+  $("scoreBar").style.width=((s.score+1)/2*100)+"%";
+  $("toneBar").style.width=tn?Math.min(100,(tn.std||0)*1.5)+"%":"0%";
+  $("pitchBar").style.width=tn&&tn.pitch?Math.min(100,tn.pitch/4)+"%":"0%";
+  $("energyChip").textContent=tn&&tn.energy?tn.energy:"—";
+  $("pitchChip").textContent=tn&&tn.pitch?tn.pitch+" Hz":"—";
+  $("visualizer").classList.toggle("active",!!tn);
 }
 function addHist(text,s,tn){
   hist.unshift({text,s,tn});
@@ -276,7 +284,7 @@ async function start(){
   const src=ac.createMediaStreamSource(stream);
   analyser=ac.createAnalyser();analyser.fftSize=2048;buf=new Float32Array(analyser.fftSize);
   src.connect(analyser);frames=[];loop();
-  running=true;$("mic").classList.add("on");$("status").textContent="Listening… speak now";
+  running=true;$("mic").classList.add("on");$("visualizer").classList.add("active");$("status").textContent="Listening… speak now";
   setLive("","");
   if(!SR){error("This browser has no speech recognition. Use Chrome or Edge, or type a sentence below.");return}
   rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=$("lang").value;
@@ -299,13 +307,17 @@ async function start(){
   rec.start();
 }
 function stop(){
-  running=false;$("mic").classList.remove("on");$("status").textContent="Tap the mic to start";
+  running=false;$("mic").classList.remove("on");$("visualizer").classList.remove("active");$("status").textContent="Ready when you are";
   clearTimeout(rafId);$("lvl").style.width="0";
   try{rec&&rec.stop()}catch(e){}
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(ac)ac.close();
 }
 $("mic").onclick=()=>running?stop():start();
+$("stopBtn").onclick=stop;
+$("focusBtn").onclick=()=>running?stop():start();
+$("typeBtn").onclick=()=>{$("inputPanel").classList.toggle("hidden");$("typed").focus()};
+$("panelBtn").onclick=()=>{$("sidePanel").classList.toggle("hidden")};
 function typed(){
   const t=$("typed").value.trim();if(!t)return;
   const s=sentiment(t);show(t,s,null);addHist(t,s,null);setLive(t,"");$("typed").value="";
