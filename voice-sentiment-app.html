@@ -236,7 +236,6 @@ function show(text,s,tn){
   $("face").textContent=FACE[s.label];
   $("label").textContent=s.label.toUpperCase();
   $("label").className=s.label;
-  $("mark").style.left=((s.score+1)/2*100)+"%";
   $("score").textContent=(s.score>0?"+":"")+s.score;
   $("tone").textContent=tn?tn.tone:"—";
   $("pitch").textContent=tn&&tn.pitch?tn.pitch:"—";
