@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voice Sentiment</title>
+<meta name="claude:search" content="Voice sentiment analyzer web app. Press the mic, speak, and it shows a live transcript, whether the sentence is positive, negative or neutral, and the voice tone (energy and pitch). Resembles a speech emotion detector or mood meter. Includes a typed-text fallback.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--text:#1f1e1a;--muted:#6b6a63;--line:#e3e1d8;--pos:#1d9e75;--neg:#d85a30;--neu:#7a7a72;--accent:#3b5bdb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151512;--card:#201f1b;--text:#f0eee6;--muted:#a3a198;--line:#34332d;--pos:#3ecf9e;--neg:#f08a62;--neu:#a3a198;--accent:#7c93ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151512;--card:#201f1b;--text:#f0eee6;--muted:#a3a198;--line:#34332d;--pos:#3ecf9e;--neg:#f08a62;--neu:#a3a198;--accent:#7c93ff;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#mic{width:84px;height:84px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:34px;cursor:pointer;flex:none;transition:transform .15s}
+#mic.on{background:var(--neg);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(216,90,48,.5)}100%{box-shadow:0 0 0 22px rgba(216,90,48,0)}}
+#status{font-weight:600}
+#hint{color:var(--muted);font-size:.85rem}
+.lvl{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px;width:100%}
+.lvl i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
+select,input,button.sm{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+input{flex:1;min-width:0}
+button.sm{cursor:pointer;background:var(--accent);color:#fff;border:none}
+#live{min-height:48px;font-size:1.05rem}
+#live .interim{color:var(--muted)}
+.res{text-align:center}
+#face{font-size:60px;line-height:1.1}
+#label{font-size:1.7rem;font-weight:700;letter-spacing:.04em}
+.gauge{position:relative;height:12px;border-radius:6px;margin:14px 6px 4px;background:linear-gradient(90deg,var(--neg),var(--neu) 50%,var(--pos))}
+#mark{position:absolute;top:-4px;width:6px;height:20px;border-radius:3px;background:var(--text);left:50%;transform:translateX(-50%);transition:left .3s}
+.ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);padding:0 2px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.grid div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.grid b{display:block;font-size:1.05rem}
+.grid span{font-size:.75rem;color:var(--muted)}
+h2{font-size:1rem;margin:0 0 10px}
+.h{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.h:first-child{border-top:none}
+.pill{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff;flex:none;margin-top:2px}
+.positive{color:var(--pos)}.negative{color:var(--neg)}.neutral{color:var(--neu)}
+.pill.positive{background:var(--pos);color:#fff}.pill.negative{background:var(--neg);color:#fff}.pill.neutral{background:var(--neu);color:#fff}
+.h small{color:var(--muted);display:block}
+.warn{color:var(--neg);font-size:.9rem;margin-top:8px}
+footer{color:var(--muted);font-size:.8rem;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>🎙️ Voice Sentiment</h1>
+<p class="sub">Speak and see whether you sound positive, negative or neutral.</p>
+
+<div class="card">
+  <div class="row">
+    <button id="mic" aria-label="Start or stop listening">🎤</button>
+    <div style="flex:1;min-width:140px">
+      <div id="status">Tap the mic to start</div>
+      <div id="hint">Best in Chrome or Edge. Allow the microphone when asked.</div>
+      <select id="lang" aria-label="Language">
+        <option value="en-IN">English (India)</option>
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+      </select>
+    </div>
+  </div>
+  <div class="lvl"><i id="lvl"></i></div>
+  <div id="err" class="warn" hidden></div>
+</div>
+
+<div class="card">
+  <div id="live"><span class="interim">Your words will appear here…</span></div>
+</div>
+
+<div class="card res">
+  <div id="face">😐</div>
+  <div id="label" class="neutral">—</div>
+  <div class="gauge"><div id="mark"></div></div>
+  <div class="ends"><span>Negative</span><span>Neutral</span><span>Positive</span></div>
+  <div class="grid">
+    <div><b id="tone">—</b><span>Voice tone</span></div>
+    <div><b id="pitch">—</b><span>Avg pitch (Hz)</span></div>
+    <div><b id="score">—</b><span>Score (−1 to +1)</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Or type a sentence</h2>
+  <div class="row">
+    <input id="typed" placeholder="I’m really happy with this!">
+    <button class="sm" id="go">Analyze</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>History</h2>
+  <div id="hist"><small style="color:var(--muted)">Nothing yet.</small></div>
+</div>
+<footer>Sentiment comes from the words; tone comes from loudness and pitch variation. It is a simple guide, not a perfect emotion detector.</footer>
+</main>
+
+<script>
+// ---------- Sentiment (small VADER-style lexicon) ----------
+const LEX={good:1.9,great:3.1,awesome:3.1,amazing:2.8,excellent:2.7,wonderful:2.7,fantastic:2.6,love:3.2,loved:2.9,like:1.5,liked:1.6,happy:2.7,glad:2,joy:2.8,excited:2.3,nice:1.8,best:3.2,better:1.9,perfect:2.7,beautiful:2.9,brilliant:2.8,cool:1.3,fun:2.3,enjoy:2.2,enjoyed:2.3,thanks:1.9,thank:1.5,super:2.9,helpful:1.8,pleased:1.9,proud:2.1,lovely:2.8,delighted:2.9,satisfied:1.8,smile:1.9,win:2.8,won:2.7,yes:1.7,easy:1.5,fine:0.8,okay:0.9,ok:0.9,
+bad:-2.5,terrible:-2.1,awful:-2,horrible:-2.5,worst:-3.1,hate:-2.7,hated:-3,sad:-2.1,angry:-2.3,mad:-2.2,upset:-1.9,annoyed:-1.9,annoying:-2,disappointed:-1.9,disappointing:-2.1,boring:-1.3,poor:-2.1,ugly:-2.3,stupid:-2.4,useless:-1.8,waste:-1.8,sick:-1.8,tired:-1.5,angry:-2.3,fail:-2.1,failed:-2.1,failure:-2.3,problem:-1.7,problems:-1.7,worried:-1.4,afraid:-1.9,scared:-1.9,lonely:-2.2,cry:-2.1,crying:-2.1,pain:-2.3,slow:-1,broken:-1.9,rude:-2.1,never:-0.5,no:-1.2,wrong:-2.1,frustrated:-2.2,frustrating:-2.2,depressed:-2.6,stress:-1.9,stressed:-2,fear:-2.1,sorry:-0.3,difficult:-1.2,hard:-0.8,dislike:-1.8,nightmare:-2.6,disgusting:-2.9};
+const NEG=new Set(["not","no","never","nothing","nobody","none","hardly","without","cannot","cant","neither","nor"]);
+const BOOST={very:.3,really:.3,so:.25,extremely:.4,absolutely:.4,totally:.3,truly:.3,incredibly:.4,super:.3,too:.2};
+const DAMP={slightly:-.3,somewhat:-.3,barely:-.4,kinda:-.25,little:-.2};
+function sentiment(text){
+  const t=(text||"").toLowerCase().replace(/[’]/g,"'");
+  const w=t.match(/[a-z']+/g)||[];
+  let sum=0,hits=0;
+  w.forEach((tok,i)=>{
+    let v=LEX[tok]; if(v===undefined) return;
+    hits++;
+    for(let k=1;k<=3&&i-k>=0;k++){
+      const p=w[i-k];
+      if(BOOST[p]!==undefined&&k<=2) v+=Math.sign(v)*BOOST[p]*(k===1?1:.7)*3.3/3;
+      if(DAMP[p]!==undefined&&k<=2) v+=Math.sign(v)*DAMP[p]*3.3/3;
+    }
+    for(let k=1;k<=3&&i-k>=0;k++){
+      const p=w[i-k];
+      if(NEG.has(p)||p.endsWith("n't")){v*=-0.74;break}
+    }
+    sum+=v;
+  });
+  const score=hits?sum/Math.sqrt(sum*sum+15):0;
+  const label=score>=.05?"positive":score<=-.05?"negative":"neutral";
+  return {score:Math.round(score*1000)/1000,label};
+}
+
+// ---------- Voice tone (energy + pitch) ----------
+let ac,analyser,stream,buf,rafId,frames=[];
+function pitchOf(data,sr){
+  let rms=0;for(let i=0;i<data.length;i++)rms+=data[i]*data[i];
+  rms=Math.sqrt(rms/data.length);
+  if(rms<0.01) return {rms,f0:0};
+  const minLag=Math.floor(sr/400),maxLag=Math.floor(sr/70);
+  let best=0,bestLag=0;
+  const n=data.length-maxLag;
+  let e0=0;for(let i=0;i<n;i++)e0+=data[i]*data[i];
+  for(let lag=minLag;lag<=maxLag;lag++){
+    let c=0,e1=0;
+    for(let i=0;i<n;i+=2){c+=data[i]*data[i+lag];e1+=data[i+lag]*data[i+lag]}
+    const r=c/Math.sqrt((e0/2)*e1+1e-9);
+    if(r>best){best=r;bestLag=lag}
+  }
+  return {rms,f0:best>0.5?sr/bestLag:0};
+}
+function loop(){
+  analyser.getFloatTimeDomainData(buf);
+  const {rms,f0}=pitchOf(buf,ac.sampleRate);
+  frames.push({rms,f0});
+  document.getElementById("lvl").style.width=Math.min(100,rms*600)+"%";
+  rafId=setTimeout(loop,90);
+}
+function toneFrom(fr){
+  const speech=fr.filter(f=>f.rms>0.015);
+  if(speech.length<4) return {tone:"—",pitch:0,std:0};
+  const energy=speech.reduce((a,f)=>a+f.rms,0)/speech.length;
+  const p=speech.filter(f=>f.f0>0).map(f=>f.f0);
+  const mean=p.length?p.reduce((a,b)=>a+b,0)/p.length:0;
+  const std=p.length?Math.sqrt(p.reduce((a,b)=>a+(b-mean)**2,0)/p.length):0;
+  const loud=energy>0.05,expr=std>35;
+  const tone=loud&&expr?"Energetic":!loud&&!expr?"Calm / flat":loud?"Firm / intense":"Soft / expressive";
+  return {tone,pitch:Math.round(mean),std:Math.round(std)};
+}
+
+// ---------- UI ----------
+const $=id=>document.getElementById(id);
+const FACE={positive:"😊",negative:"😠",neutral:"😐"};
+const hist=[];
+function show(text,s,tn){
+  $("face").textContent=FACE[s.label];
+  $("label").textContent=s.label.toUpperCase();
+  $("label").className=s.label;
+  $("mark").style.left=((s.score+1)/2*100)+"%";
+  $("score").textContent=(s.score>0?"+":"")+s.score;
+  $("tone").textContent=tn?tn.tone:"—";
+  $("pitch").textContent=tn&&tn.pitch?tn.pitch:"—";
+}
+function addHist(text,s,tn){
+  hist.unshift({text,s,tn});
+  const box=$("hist");box.textContent="";
+  hist.slice(0,15).forEach(h=>{
+    const d=document.createElement("div");d.className="h";
+    const p=document.createElement("span");p.className="pill "+h.s.label;p.textContent=h.s.label.toUpperCase();
+    const c=document.createElement("div");
+    c.textContent=h.text;
+    const sm=document.createElement("small");
+    sm.textContent="Score "+h.s.score+(h.tn&&h.tn.tone!=="—"?" · "+h.tn.tone:"");
+    c.appendChild(sm);d.append(p,c);box.appendChild(d);
+  });
+}
+function setLive(fin,interim){
+  const l=$("live");l.textContent=fin+" ";
+  if(interim){const s=document.createElement("span");s.className="interim";s.textContent=interim;l.appendChild(s)}
+  if(!fin&&!interim){l.innerHTML='<span class="interim">Listening…</span>'}
+}
+function error(msg){const e=$("err");e.hidden=!msg;e.textContent=msg||""}
+
+// ---------- Speech recognition ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec,running=false;
+async function start(){
+  error("");
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+  }catch(e){
+    error("Couldn’t access the microphone. If you’re viewing this inside a preview, open the page in its own browser tab and allow the mic.");
+    return;
+  }
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  const src=ac.createMediaStreamSource(stream);
+  analyser=ac.createAnalyser();analyser.fftSize=2048;buf=new Float32Array(analyser.fftSize);
+  src.connect(analyser);frames=[];loop();
+  running=true;$("mic").classList.add("on");$("status").textContent="Listening… speak now";
+  setLive("","");
+  if(!SR){error("This browser has no speech recognition. Use Chrome or Edge, or type a sentence below.");return}
+  rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=$("lang").value;
+  rec.onresult=ev=>{
+    let interim="";
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const r=ev.results[i],txt=r[0].transcript.trim();
+      if(r.isFinal){
+        const s=sentiment(txt),tn=toneFrom(frames);frames=[];
+        show(txt,s,tn);addHist(txt,s,tn);setLive(txt,"");
+      }else interim+=txt+" ";
+    }
+    if(interim){const s=sentiment(interim);show(interim,s,toneFrom(frames));setLive("",interim)}
+  };
+  rec.onerror=e=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){error("Speech recognition was blocked. Allow the microphone, or open the page in its own tab.");stop()}
+    else if(e.error==="network")error("Speech recognition needs an internet connection.");
+  };
+  rec.onend=()=>{if(running){try{rec.start()}catch(e){}}};
+  rec.start();
+}
+function stop(){
+  running=false;$("mic").classList.remove("on");$("status").textContent="Tap the mic to start";
+  clearTimeout(rafId);$("lvl").style.width="0";
+  try{rec&&rec.stop()}catch(e){}
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(ac)ac.close();
+}
+$("mic").onclick=()=>running?stop():start();
+function typed(){
+  const t=$("typed").value.trim();if(!t)return;
+  const s=sentiment(t);show(t,s,null);addHist(t,s,null);setLive(t,"");$("typed").value="";
+}
+$("go").onclick=typed;
+$("typed").addEventListener("keydown",e=>{if(e.key==="Enter")typed()});
+</script>
+</body>
+</html>
