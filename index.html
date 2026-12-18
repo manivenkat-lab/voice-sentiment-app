@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voice Sentiment</title>
+<meta name="claude:search" content="Voice sentiment analyzer web app. Press the mic, speak, and it shows a live transcript, whether the sentence is positive, negative or neutral, and the voice tone (energy and pitch). Resembles a speech emotion detector or mood meter. Includes a typed-text fallback.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#24221f;--muted:#858178;--line:rgba(87,77,64,.13);--orange:#f07832;--yellow:#f3c95b;--mint:#8bd6ad;--rose:#ef8f7e;--paper:#fffdf8;--glass:rgba(255,255,255,.72);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(ellipse at 50% 38%,#fff9dc 0%,#fff8eb 33%,#fff5f0 66%,#f5f7ef 100%);font-family:inherit}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app-shell{width:min(1440px,calc(100% - 44px));min-height:calc(100vh - 44px);margin:22px auto;padding:26px 30px 24px;border:1px solid rgba(255,255,255,.9);border-radius:24px;background:rgba(255,255,255,.36);box-shadow:0 22px 70px rgba(73,60,42,.08);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:1.1rem;letter-spacing:-.04em}
+.brand-mark{width:28px;height:28px;border:2px dotted #77756f;border-radius:50%;display:grid;place-items:center;color:var(--orange);font-size:14px}
+.brand small{font-size:.7rem;font-weight:600;letter-spacing:.02em;color:#8e897f;background:#f0ece3;padding:4px 9px;border-radius:20px;margin-left:3px}
+.top-actions{display:flex;gap:9px}
+.ghost{border:1px solid rgba(90,80,65,.25);border-radius:20px;padding:9px 15px;background:rgba(255,255,255,.35);color:#4d4942;font-size:.8rem;font-weight:650}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;flex:1;min-height:620px;padding-top:18px}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:25px 20px 12px}
+.stage:before{content:"";position:absolute;inset:8% 4% 15%;background:radial-gradient(ellipse at 50% 48%,rgba(255,223,135,.25),transparent 60%);pointer-events:none}
+.visualizer{position:relative;width:min(600px,90%);height:230px;display:flex;align-items:center;justify-content:center}
+.wave{position:absolute;width:100%;height:100%;overflow:visible}
+.wave path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;transform-origin:center;opacity:.95}
+.wave .w1{stroke:#f07832;filter:drop-shadow(0 4px 8px rgba(240,120,50,.12));animation:wavefloat 4s ease-in-out infinite}
+.wave .w2{stroke:#f1c34f;opacity:.85;animation:wavefloat 4.8s ease-in-out infinite reverse}
+.wave .w3{stroke:#91d8ae;opacity:.82;animation:wavefloat 5.4s ease-in-out infinite}
+@keyframes wavefloat{0%,100%{transform:translateY(0) scaleY(.94)}50%{transform:translateY(7px) scaleY(1.06)}}
+.visualizer.active .wave path{animation-duration:1.3s}
+.visualizer.active .w1{stroke:#ef653d}
+.result-chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.chip{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.72);border:1px solid rgba(100,90,70,.08);border-radius:30px;padding:8px 13px;font-size:.67rem;letter-spacing:.08em;font-weight:750;color:#5c574e;box-shadow:0 3px 12px rgba(70,55,35,.04)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.controls{display:flex;align-items:center;justify-content:center;gap:13px;margin-top:70px;position:relative;z-index:1}
+.control{width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;background:#f0eee8;color:#5c5a54;font-size:20px;box-shadow:0 3px 12px rgba(70,60,45,.05);transition:transform .18s,box-shadow .18s}
+.control:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(70,60,45,.1)}
+.control.primary{width:60px;height:60px;background:#fff;color:#4d4a43;border:1px solid rgba(80,70,55,.08)}
+.control.stop{background:#ed4d4b;color:white;font-size:18px}
+.statusline{margin-top:15px;text-align:center;color:#817b70;font-size:.8rem}
+#status{font-weight:700;color:#514d46}
+#hint{display:block;margin-top:3px;font-size:.72rem;color:#989186}
+.language{margin-top:9px;border:1px solid rgba(100,90,70,.15);border-radius:18px;background:rgba(255,255,255,.6);padding:6px 10px;color:#6b655b;font-size:.75rem}
+.level{width:min(300px,70%);height:4px;border-radius:10px;background:rgba(110,100,80,.1);overflow:hidden;margin-top:15px}
+.level i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef8c54,#f1c85d,#8ed5ad);transition:width .08s}
+.side{display:flex;flex-direction:column;gap:13px;min-width:0}
+.emotion-card{height:255px;border-radius:4px;background:radial-gradient(circle at 18% 75%,#f2a98f,transparent 34%),radial-gradient(circle at 76% 20%,#b59bd9,transparent 35%),radial-gradient(circle at 50% 45%,#f6d17b,transparent 42%),linear-gradient(135deg,#a5b9b3,#e7c5ae 48%,#a9a3d1);position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.7)}
+.emotion-card:after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18);backdrop-filter:blur(1px)}
+.emotion-title{position:absolute;z-index:1;top:12px;left:14px;font-size:.65rem;font-weight:750;letter-spacing:.1em;color:#4e4a46;text-transform:uppercase}
+.emotion-tag{position:absolute;z-index:1;font-size:.64rem;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.78);box-shadow:0 2px 7px rgba(50,40,30,.08);color:#4d4944;white-space:nowrap}
+.emotion-tag:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--tag);margin-right:5px}
+.emotion-marker{position:absolute;z-index:2;left:50%;top:51%;transform:translate(-50%,-50%);font-size:25px;filter:drop-shadow(0 3px 5px #0002)}
+.panel{background:rgba(255,255,255,.58);border:1px solid rgba(110,100,80,.12);border-radius:5px;padding:14px 14px 10px;min-width:0;box-shadow:0 4px 16px rgba(70,55,35,.025)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:.65rem;font-weight:750;letter-spacing:.1em;color:#898276;text-transform:uppercase}
+#live{font-size:.85rem;line-height:1.5;min-height:35px;color:#514c45;overflow-wrap:anywhere}
+#live .interim{color:#9a9388}
+.detected{display:grid;grid-template-columns:1fr auto;gap:7px 10px;font-size:.72rem;color:#555047}
+.detected .bar{height:4px;background:#eee9df;border-radius:5px;overflow:hidden;margin-top:4px}
+.detected .bar i{display:block;height:100%;border-radius:5px;background:#e7a05e}
+.detected .value{color:#888176;font-variant-numeric:tabular-nums}
+#label{font-size:.8rem;font-weight:800;letter-spacing:.08em}
+#face{font-size:1.1rem}
+#score,#tone,#pitch{font-variant-numeric:tabular-nums}
+.history-panel{flex:1;min-height:150px;overflow:hidden;display:flex;flex-direction:column}
+#hist{overflow:auto;max-height:245px}
+.h{padding:9px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:start;font-size:.72rem;color:#59544c}
+.h:first-child{border-top:0}
+.pill{font-size:.57rem;font-weight:800;padding:3px 7px;border-radius:20px;color:white;flex:none;margin-top:2px}
+.positive{color:#248b69}.negative{color:#d45c46}.neutral{color:#888276}
+.pill.positive{background:#55a98b;color:white}.pill.negative{background:#df795f;color:white}.pill.neutral{background:#9b978c;color:white}
+.h small{display:block;color:#938c80;font-size:.63rem;margin-top:4px}
+.input-panel{margin-top:12px;width:min(560px,95%);position:relative;z-index:1}
+.input-row{display:flex;gap:8px}
+.input-row input{min-width:0;flex:1;border:1px solid rgba(100,90,70,.15);border-radius:20px;padding:10px 14px;background:rgba(255,255,255,.65);outline:none;font-size:.8rem}
+.input-row input:focus{border-color:#e4a36f}
+button.sm{border:0;border-radius:20px;background:#4c4942;color:white;padding:0 16px;font-size:.76rem;font-weight:700}
+.warn{color:#bd5142;font-size:.72rem;margin-top:8px}
+footer{margin-top:12px;text-align:center;color:#9a9388;font-size:.65rem}
+.hidden{display:none!important}
+@media(max-width:850px){.workspace{grid-template-columns:1fr;gap:18px}.stage{min-height:480px}.side{display:grid;grid-template-columns:1fr 1fr}.emotion-card{height:230px}.history-panel{grid-column:1/-1}.app-shell{width:calc(100% - 24px);margin:12px auto;padding:20px 18px}.controls{margin-top:40px}}
+@media(max-width:560px){.topbar{align-items:flex-start}.top-actions{display:none}.workspace{padding-top:6px}.stage{min-height:390px;padding:5px 0}.visualizer{height:170px;width:100%}.controls{margin-top:35px}.side{display:flex}.emotion-card{height:220px}.app-shell{width:100%;min-height:100vh;margin:0;border-radius:0;padding:18px 14px}.result-chips{gap:6px}.chip{font-size:.57rem;padding:7px 9px}}
+</style>
+</head>
+<body>
+<main class="app-shell">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">✳</span><span>voice<span style="font-weight:400">sense</span></span><small>LIVE PREVIEW</small></div>
+    <div class="top-actions"><button class="ghost" type="button" id="focusBtn">✧ Start listening</button><button class="ghost" type="button" id="typeBtn">⌨ Try typed text</button></div>
+  </header>
+
+  <section class="workspace">
+    <section class="stage">
+      <div class="visualizer" id="visualizer" aria-label="Animated voice waveform">
+        <svg class="wave" viewBox="0 0 600 230" role="img" aria-label="Decorative voice waves">
+          <path class="w2" d="M25 116 C70 168 105 65 145 91 S215 164 258 112 S326 58 365 103 S435 164 476 111 S545 75 575 112"/>
+          <path class="w3" d="M25 113 C72 155 105 75 145 95 S215 180 258 116 S326 55 365 106 S435 177 476 116 S545 70 575 110"/>
+          <path class="w1" d="M25 116 C70 175 100 195 137 70 S205 67 250 116 S320 160 365 105 S430 66 475 116 S540 160 575 108"/>
+        </svg>
+      </div>
+      <div class="result-chips">
+        <div class="chip"><i class="dot" style="background:#f07832"></i><span id="chipLabel">SENTIMENT</span><b id="chipScore">—</b></div>
+        <div class="chip"><i class="dot" style="background:#f3c95b"></i>VOICE ENERGY <b id="energyChip">—</b></div>
+        <div class="chip"><i class="dot" style="background:#8bd6ad"></i>PITCH <b id="pitchChip">—</b></div>
+      </div>
+      <div class="controls">
+        <button class="control primary" id="mic" aria-label="Start or stop listening" title="Start or stop listening">🎙</button>
+        <button class="control stop" id="stopBtn" aria-label="Stop listening" title="Stop listening">×</button>
+        <button class="control" id="panelBtn" aria-label="Show or hide details" title="Show or hide details">◫</button>
+      </div>
+      <div class="statusline">
+        <div id="status">Ready when you are</div>
+        <span id="hint">Tap the microphone and start speaking</span>
+        <select id="lang" class="language" aria-label="Speech language">
+          <option value="en-IN">English (India)</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
+        </select>
+      </div>
+      <div class="level"><i id="lvl"></i></div>
+      <div id="err" class="warn" hidden></div>
+      <div class="input-panel hidden" id="inputPanel">
+        <div class="input-row"><input id="typed" placeholder="Type a sentence to analyze…"><button class="sm" id="go">Analyze</button></div>
+      </div>
+    </section>
+
+    <aside class="side" id="sidePanel">
+      <section class="emotion-card" aria-label="Emotion map illustration">
+        <div class="emotion-title">Sentiment landscape</div>
+        <span class="emotion-tag" style="--tag:#e88b53;left:39%;top:12%">Determination</span>
+        <span class="emotion-tag" style="--tag:#a4a0d8;right:8%;top:20%">Anxiety</span>
+        <span class="emotion-tag" style="--tag:#8bc7b0;right:5%;top:43%">Disgust</span>
+        <span class="emotion-tag" style="--tag:#6d9ebc;right:8%;top:60%">Sadness</span>
+        <span class="emotion-tag" style="--tag:#e9c45c;left:17%;bottom:22%">Joy</span>
+        <span class="emotion-tag" style="--tag:#e58e7b;left:9%;top:39%">Relief</span>
+        <span class="emotion-tag" style="--tag:#91b6b1;left:25%;top:62%">Interest</span>
+        <span class="emotion-tag" style="--tag:#d77e69;left:10%;top:25%">Tiredness</span>
+        <span class="emotion-tag" style="--tag:#d98e8b;right:7%;bottom:23%">Fear</span>
+        <span class="emotion-tag" style="--tag:#8acb9b;left:49%;bottom:13%">Surprise</span>
+        <span class="emotion-marker" id="face">😐</span>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span>Live transcript</span><span>Speech to text</span></div>
+        <div id="live"><span class="interim">Your spoken words will appear here…</span></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span>Analysis result</span><span id="label" class="neutral">WAITING</span></div>
+        <div class="detected">
+          <div>Sentiment score<div class="bar"><i id="scoreBar" style="width:50%"></i></div></div><span class="value" id="score">—</span>
+          <div>Voice tone<div class="bar"><i id="toneBar" style="width:0%"></i></div></div><span class="value" id="tone">—</span>
+          <div>Average pitch<div class="bar"><i id="pitchBar" style="width:0%"></i></div></div><span class="value" id="pitch">—</span>
+        </div>
+      </section>
+
+      <section class="panel history-panel">
+        <div class="panel-head"><span>Recent analysis</span><span>Latest 15</span></div>
+        <div id="hist"><small style="color:#938c80">Your analyzed sentences will appear here.</small></div>
+      </section>
+    </aside>
+  </section>
+  <footer>Words determine sentiment. Loudness and pitch provide simple voice cues — they are not a definitive emotion detector.</footer>
+</main>
+
+<script>
+// ---------- Sentiment (small VADER-style lexicon) ----------
+const LEX={good:1.9,great:3.1,awesome:3.1,amazing:2.8,excellent:2.7,wonderful:2.7,fantastic:2.6,love:3.2,loved:2.9,like:1.5,liked:1.6,happy:2.7,glad:2,joy:2.8,excited:2.3,nice:1.8,best:3.2,better:1.9,perfect:2.7,beautiful:2.9,brilliant:2.8,cool:1.3,fun:2.3,enjoy:2.2,enjoyed:2.3,thanks:1.9,thank:1.5,super:2.9,helpful:1.8,pleased:1.9,proud:2.1,lovely:2.8,delighted:2.9,satisfied:1.8,smile:1.9,win:2.8,won:2.7,yes:1.7,easy:1.5,fine:0.8,okay:0.9,ok:0.9,
+bad:-2.5,terrible:-2.1,awful:-2,horrible:-2.5,worst:-3.1,hate:-2.7,hated:-3,sad:-2.1,angry:-2.3,mad:-2.2,upset:-1.9,annoyed:-1.9,annoying:-2,disappointed:-1.9,disappointing:-2.1,boring:-1.3,poor:-2.1,ugly:-2.3,stupid:-2.4,useless:-1.8,waste:-1.8,sick:-1.8,tired:-1.5,angry:-2.3,fail:-2.1,failed:-2.1,failure:-2.3,problem:-1.7,problems:-1.7,worried:-1.4,afraid:-1.9,scared:-1.9,lonely:-2.2,cry:-2.1,crying:-2.1,pain:-2.3,slow:-1,broken:-1.9,rude:-2.1,never:-0.5,no:-1.2,wrong:-2.1,frustrated:-2.2,frustrating:-2.2,depressed:-2.6,stress:-1.9,stressed:-2,fear:-2.1,sorry:-0.3,difficult:-1.2,hard:-0.8,dislike:-1.8,nightmare:-2.6,disgusting:-2.9};
+const NEG=new Set(["not","no","never","nothing","nobody","none","hardly","without","cannot","cant","neither","nor"]);
+const BOOST={very:.3,really:.3,so:.25,extremely:.4,absolutely:.4,totally:.3,truly:.3,incredibly:.4,super:.3,too:.2};
+const DAMP={slightly:-.3,somewhat:-.3,barely:-.4,kinda:-.25,little:-.2};
+function sentiment(text){
+  const t=(text||"").toLowerCase().replace(/[’]/g,"'");
+  const w=t.match(/[a-z']+/g)||[];
+  let sum=0,hits=0;
+  w.forEach((tok,i)=>{
+    let v=LEX[tok]; if(v===undefined) return;
+    hits++;
+    for(let k=1;k<=3&&i-k>=0;k++){
+      const p=w[i-k];
+      if(BOOST[p]!==undefined&&k<=2) v+=Math.sign(v)*BOOST[p]*(k===1?1:.7)*3.3/3;
+      if(DAMP[p]!==undefined&&k<=2) v+=Math.sign(v)*DAMP[p]*3.3/3;
+    }
+    for(let k=1;k<=3&&i-k>=0;k++){
+      const p=w[i-k];
+      if(NEG.has(p)||p.endsWith("n't")){v*=-0.74;break}
+    }
+    sum+=v;
+  });
+  const score=hits?sum/Math.sqrt(sum*sum+15):0;
+  const label=score>=.05?"positive":score<=-.05?"negative":"neutral";
+  return {score:Math.round(score*1000)/1000,label};
+}
+
+// ---------- Voice tone (energy + pitch) ----------
+let ac,analyser,stream,buf,rafId,frames=[];
+function pitchOf(data,sr){
+  let rms=0;for(let i=0;i<data.length;i++)rms+=data[i]*data[i];
+  rms=Math.sqrt(rms/data.length);
+  if(rms<0.01) return {rms,f0:0};
+  const minLag=Math.floor(sr/400),maxLag=Math.floor(sr/70);
+  let best=0,bestLag=0;
+  const n=data.length-maxLag;
+  let e0=0;for(let i=0;i<n;i++)e0+=data[i]*data[i];
+  for(let lag=minLag;lag<=maxLag;lag++){
+    let c=0,e1=0;
+    for(let i=0;i<n;i+=2){c+=data[i]*data[i+lag];e1+=data[i+lag]*data[i+lag]}
+    const r=c/Math.sqrt((e0/2)*e1+1e-9);
+    if(r>best){best=r;bestLag=lag}
+  }
+  return {rms,f0:best>0.5?sr/bestLag:0};
+}
+function loop(){
+  analyser.getFloatTimeDomainData(buf);
+  const {rms,f0}=pitchOf(buf,ac.sampleRate);
+  frames.push({rms,f0});
+  document.getElementById("lvl").style.width=Math.min(100,rms*600)+"%";
+  rafId=setTimeout(loop,90);
+}
+function toneFrom(fr){
+  const speech=fr.filter(f=>f.rms>0.015);
+  if(speech.length<4) return {tone:"—",pitch:0,std:0};
+  const energy=speech.reduce((a,f)=>a+f.rms,0)/speech.length;
+  const p=speech.filter(f=>f.f0>0).map(f=>f.f0);
+  const mean=p.length?p.reduce((a,b)=>a+b,0)/p.length:0;
+  const std=p.length?Math.sqrt(p.reduce((a,b)=>a+(b-mean)**2,0)/p.length):0;
+  const loud=energy>0.05,expr=std>35;
+  const tone=loud&&expr?"Energetic":!loud&&!expr?"Calm / flat":loud?"Firm / intense":"Soft / expressive";
+  return {tone,pitch:Math.round(mean),std:Math.round(std),energy:Math.round(energy*1000)/1000};
+}
+
+// ---------- UI ----------
+const $=id=>document.getElementById(id);
+const FACE={positive:"😊",negative:"😠",neutral:"😐"};
+const hist=[];
+function show(text,s,tn){
+  $("face").textContent=FACE[s.label];
+  $("label").textContent=s.label.toUpperCase();
+  $("label").className=s.label;
+  $("score").textContent=(s.score>0?"+":"")+s.score;
+  $("tone").textContent=tn?tn.tone:"—";
+  $("pitch").textContent=tn&&tn.pitch?tn.pitch:"—";
+  $("chipLabel").textContent=s.label.toUpperCase();
+  $("chipScore").textContent=(s.score>0?"+":"")+s.score;
+  $("scoreBar").style.width=((s.score+1)/2*100)+"%";
+  $("toneBar").style.width=tn?Math.min(100,(tn.std||0)*1.5)+"%":"0%";
+  $("pitchBar").style.width=tn&&tn.pitch?Math.min(100,tn.pitch/4)+"%":"0%";
+  $("energyChip").textContent=tn&&tn.energy?tn.energy:"—";
+  $("pitchChip").textContent=tn&&tn.pitch?tn.pitch+" Hz":"—";
+  $("visualizer").classList.toggle("active",!!tn);
+}
+function addHist(text,s,tn){
+  hist.unshift({text,s,tn});
+  const box=$("hist");box.textContent="";
+  hist.slice(0,15).forEach(h=>{
+    const d=document.createElement("div");d.className="h";
+    const p=document.createElement("span");p.className="pill "+h.s.label;p.textContent=h.s.label.toUpperCase();
+    const c=document.createElement("div");
+    c.textContent=h.text;
+    const sm=document.createElement("small");
+    sm.textContent="Score "+h.s.score+(h.tn&&h.tn.tone!=="—"?" · "+h.tn.tone:"");
+    c.appendChild(sm);d.append(p,c);box.appendChild(d);
+  });
+}
+function setLive(fin,interim){
+  const l=$("live");l.textContent=fin+" ";
+  if(interim){const s=document.createElement("span");s.className="interim";s.textContent=interim;l.appendChild(s)}
+  if(!fin&&!interim){l.innerHTML='<span class="interim">Listening…</span>'}
+}
+function error(msg){const e=$("err");e.hidden=!msg;e.textContent=msg||""}
+
+// ---------- Speech recognition ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec,running=false;
+async function start(){
+  error("");
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+  }catch(e){
+    error("Couldn’t access the microphone. If you’re viewing this inside a preview, open the page in its own browser tab and allow the mic.");
+    return;
+  }
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  const src=ac.createMediaStreamSource(stream);
+  analyser=ac.createAnalyser();analyser.fftSize=2048;buf=new Float32Array(analyser.fftSize);
+  src.connect(analyser);frames=[];loop();
+  running=true;$("mic").classList.add("on");$("visualizer").classList.add("active");$("status").textContent="Listening… speak now";
+  setLive("","");
+  if(!SR){error("This browser has no speech recognition. Use Chrome or Edge, or type a sentence below.");return}
+  rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=$("lang").value;
+  rec.onresult=ev=>{
+    let interim="";
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const r=ev.results[i],txt=r[0].transcript.trim();
+      if(r.isFinal){
+        const s=sentiment(txt),tn=toneFrom(frames);frames=[];
+        show(txt,s,tn);addHist(txt,s,tn);setLive(txt,"");
+      }else interim+=txt+" ";
+    }
+    if(interim){const s=sentiment(interim);show(interim,s,toneFrom(frames));setLive("",interim)}
+  };
+  rec.onerror=e=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){error("Speech recognition was blocked. Allow the microphone, or open the page in its own tab.");stop()}
+    else if(e.error==="network")error("Speech recognition needs an internet connection.");
+  };
+  rec.onend=()=>{if(running){try{rec.start()}catch(e){}}};
+  rec.start();
+}
+function stop(){
+  running=false;$("mic").classList.remove("on");$("visualizer").classList.remove("active");$("status").textContent="Ready when you are";
+  clearTimeout(rafId);$("lvl").style.width="0";
+  try{rec&&rec.stop()}catch(e){}
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(ac)ac.close();
+}
+$("mic").onclick=()=>running?stop():start();
+$("stopBtn").onclick=stop;
+$("focusBtn").onclick=()=>running?stop():start();
+$("typeBtn").onclick=()=>{$("inputPanel").classList.toggle("hidden");$("typed").focus()};
+$("panelBtn").onclick=()=>{$("sidePanel").classList.toggle("hidden")};
+function typed(){
+  const t=$("typed").value.trim();if(!t)return;
+  const s=sentiment(t);show(t,s,null);addHist(t,s,null);setLive(t,"");$("typed").value="";
+}
+$("go").onclick=typed;
+$("typed").addEventListener("keydown",e=>{if(e.key==="Enter")typed()});
+</script>
+</body>
+</html>
