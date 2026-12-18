@@ -6,101 +6,159 @@
 <meta name="claude:search" content="Voice sentiment analyzer web app. Press the mic, speak, and it shows a live transcript, whether the sentence is positive, negative or neutral, and the voice tone (energy and pitch). Resembles a speech emotion detector or mood meter. Includes a typed-text fallback.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--text:#1f1e1a;--muted:#6b6a63;--line:#e3e1d8;--pos:#1d9e75;--neg:#d85a30;--neu:#7a7a72;--accent:#3b5bdb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151512;--card:#201f1b;--text:#f0eee6;--muted:#a3a198;--line:#34332d;--pos:#3ecf9e;--neg:#f08a62;--neu:#a3a198;--accent:#7c93ff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#151512;--card:#201f1b;--text:#f0eee6;--muted:#a3a198;--line:#34332d;--pos:#3ecf9e;--neg:#f08a62;--neu:#a3a198;--accent:#7c93ff;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{--ink:#24221f;--muted:#858178;--line:rgba(87,77,64,.13);--orange:#f07832;--yellow:#f3c95b;--mint:#8bd6ad;--rose:#ef8f7e;--paper:#fffdf8;--glass:rgba(255,255,255,.72);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
-main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:1.4rem;margin:0 0 4px}
-.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#mic{width:84px;height:84px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:34px;cursor:pointer;flex:none;transition:transform .15s}
-#mic.on{background:var(--neg);animation:pulse 1.4s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(216,90,48,.5)}100%{box-shadow:0 0 0 22px rgba(216,90,48,0)}}
-#status{font-weight:600}
-#hint{color:var(--muted);font-size:.85rem}
-.lvl{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px;width:100%}
-.lvl i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
-select,input,button.sm{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
-input{flex:1;min-width:0}
-button.sm{cursor:pointer;background:var(--accent);color:#fff;border:none}
-#live{min-height:48px;font-size:1.05rem}
-#live .interim{color:var(--muted)}
-.res{text-align:center}
-#face{font-size:60px;line-height:1.1}
-#label{font-size:1.7rem;font-weight:700;letter-spacing:.04em}
-.gauge{position:relative;height:12px;border-radius:6px;margin:14px 6px 4px;background:linear-gradient(90deg,var(--neg),var(--neu) 50%,var(--pos))}
-#mark{position:absolute;top:-4px;width:6px;height:20px;border-radius:3px;background:var(--text);left:50%;transform:translateX(-50%);transition:left .3s}
-.ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);padding:0 2px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
-.grid div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
-.grid b{display:block;font-size:1.05rem}
-.grid span{font-size:.75rem;color:var(--muted)}
-h2{font-size:1rem;margin:0 0 10px}
-.h{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
-.h:first-child{border-top:none}
-.pill{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff;flex:none;margin-top:2px}
-.positive{color:var(--pos)}.negative{color:var(--neg)}.neutral{color:var(--neu)}
-.pill.positive{background:var(--pos);color:#fff}.pill.negative{background:var(--neg);color:#fff}.pill.neutral{background:var(--neu);color:#fff}
-.h small{color:var(--muted);display:block}
-.warn{color:var(--neg);font-size:.9rem;margin-top:8px}
-footer{color:var(--muted);font-size:.8rem;text-align:center}
+body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(ellipse at 50% 38%,#fff9dc 0%,#fff8eb 33%,#fff5f0 66%,#f5f7ef 100%);font-family:inherit}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app-shell{width:min(1440px,calc(100% - 44px));min-height:calc(100vh - 44px);margin:22px auto;padding:26px 30px 24px;border:1px solid rgba(255,255,255,.9);border-radius:24px;background:rgba(255,255,255,.36);box-shadow:0 22px 70px rgba(73,60,42,.08);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:1.1rem;letter-spacing:-.04em}
+.brand-mark{width:28px;height:28px;border:2px dotted #77756f;border-radius:50%;display:grid;place-items:center;color:var(--orange);font-size:14px}
+.brand small{font-size:.7rem;font-weight:600;letter-spacing:.02em;color:#8e897f;background:#f0ece3;padding:4px 9px;border-radius:20px;margin-left:3px}
+.top-actions{display:flex;gap:9px}
+.ghost{border:1px solid rgba(90,80,65,.25);border-radius:20px;padding:9px 15px;background:rgba(255,255,255,.35);color:#4d4942;font-size:.8rem;font-weight:650}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;flex:1;min-height:620px;padding-top:18px}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:25px 20px 12px}
+.stage:before{content:"";position:absolute;inset:8% 4% 15%;background:radial-gradient(ellipse at 50% 48%,rgba(255,223,135,.25),transparent 60%);pointer-events:none}
+.visualizer{position:relative;width:min(600px,90%);height:230px;display:flex;align-items:center;justify-content:center}
+.wave{position:absolute;width:100%;height:100%;overflow:visible}
+.wave path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;transform-origin:center;opacity:.95}
+.wave .w1{stroke:#f07832;filter:drop-shadow(0 4px 8px rgba(240,120,50,.12));animation:wavefloat 4s ease-in-out infinite}
+.wave .w2{stroke:#f1c34f;opacity:.85;animation:wavefloat 4.8s ease-in-out infinite reverse}
+.wave .w3{stroke:#91d8ae;opacity:.82;animation:wavefloat 5.4s ease-in-out infinite}
+@keyframes wavefloat{0%,100%{transform:translateY(0) scaleY(.94)}50%{transform:translateY(7px) scaleY(1.06)}}
+.visualizer.active .wave path{animation-duration:1.3s}
+.visualizer.active .w1{stroke:#ef653d}
+.result-chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.chip{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.72);border:1px solid rgba(100,90,70,.08);border-radius:30px;padding:8px 13px;font-size:.67rem;letter-spacing:.08em;font-weight:750;color:#5c574e;box-shadow:0 3px 12px rgba(70,55,35,.04)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.controls{display:flex;align-items:center;justify-content:center;gap:13px;margin-top:70px;position:relative;z-index:1}
+.control{width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;background:#f0eee8;color:#5c5a54;font-size:20px;box-shadow:0 3px 12px rgba(70,60,45,.05);transition:transform .18s,box-shadow .18s}
+.control:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(70,60,45,.1)}
+.control.primary{width:60px;height:60px;background:#fff;color:#4d4a43;border:1px solid rgba(80,70,55,.08)}
+.control.stop{background:#ed4d4b;color:white;font-size:18px}
+.statusline{margin-top:15px;text-align:center;color:#817b70;font-size:.8rem}
+#status{font-weight:700;color:#514d46}
+#hint{display:block;margin-top:3px;font-size:.72rem;color:#989186}
+.language{margin-top:9px;border:1px solid rgba(100,90,70,.15);border-radius:18px;background:rgba(255,255,255,.6);padding:6px 10px;color:#6b655b;font-size:.75rem}
+.level{width:min(300px,70%);height:4px;border-radius:10px;background:rgba(110,100,80,.1);overflow:hidden;margin-top:15px}
+.level i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef8c54,#f1c85d,#8ed5ad);transition:width .08s}
+.side{display:flex;flex-direction:column;gap:13px;min-width:0}
+.emotion-card{height:255px;border-radius:4px;background:radial-gradient(circle at 18% 75%,#f2a98f,transparent 34%),radial-gradient(circle at 76% 20%,#b59bd9,transparent 35%),radial-gradient(circle at 50% 45%,#f6d17b,transparent 42%),linear-gradient(135deg,#a5b9b3,#e7c5ae 48%,#a9a3d1);position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.7)}
+.emotion-card:after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.18);backdrop-filter:blur(1px)}
+.emotion-title{position:absolute;z-index:1;top:12px;left:14px;font-size:.65rem;font-weight:750;letter-spacing:.1em;color:#4e4a46;text-transform:uppercase}
+.emotion-tag{position:absolute;z-index:1;font-size:.64rem;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.78);box-shadow:0 2px 7px rgba(50,40,30,.08);color:#4d4944;white-space:nowrap}
+.emotion-tag:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--tag);margin-right:5px}
+.emotion-marker{position:absolute;z-index:2;left:50%;top:51%;transform:translate(-50%,-50%);font-size:25px;filter:drop-shadow(0 3px 5px #0002)}
+.panel{background:rgba(255,255,255,.58);border:1px solid rgba(110,100,80,.12);border-radius:5px;padding:14px 14px 10px;min-width:0;box-shadow:0 4px 16px rgba(70,55,35,.025)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:.65rem;font-weight:750;letter-spacing:.1em;color:#898276;text-transform:uppercase}
+#live{font-size:.85rem;line-height:1.5;min-height:35px;color:#514c45;overflow-wrap:anywhere}
+#live .interim{color:#9a9388}
+.detected{display:grid;grid-template-columns:1fr auto;gap:7px 10px;font-size:.72rem;color:#555047}
+.detected .bar{height:4px;background:#eee9df;border-radius:5px;overflow:hidden;margin-top:4px}
+.detected .bar i{display:block;height:100%;border-radius:5px;background:#e7a05e}
+.detected .value{color:#888176;font-variant-numeric:tabular-nums}
+#label{font-size:.8rem;font-weight:800;letter-spacing:.08em}
+#face{font-size:1.1rem}
+#score,#tone,#pitch{font-variant-numeric:tabular-nums}
+.history-panel{flex:1;min-height:150px;overflow:hidden;display:flex;flex-direction:column}
+#hist{overflow:auto;max-height:245px}
+.h{padding:9px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:start;font-size:.72rem;color:#59544c}
+.h:first-child{border-top:0}
+.pill{font-size:.57rem;font-weight:800;padding:3px 7px;border-radius:20px;color:white;flex:none;margin-top:2px}
+.positive{color:#248b69}.negative{color:#d45c46}.neutral{color:#888276}
+.pill.positive{background:#55a98b;color:white}.pill.negative{background:#df795f;color:white}.pill.neutral{background:#9b978c;color:white}
+.h small{display:block;color:#938c80;font-size:.63rem;margin-top:4px}
+.input-panel{margin-top:12px;width:min(560px,95%);position:relative;z-index:1}
+.input-row{display:flex;gap:8px}
+.input-row input{min-width:0;flex:1;border:1px solid rgba(100,90,70,.15);border-radius:20px;padding:10px 14px;background:rgba(255,255,255,.65);outline:none;font-size:.8rem}
+.input-row input:focus{border-color:#e4a36f}
+button.sm{border:0;border-radius:20px;background:#4c4942;color:white;padding:0 16px;font-size:.76rem;font-weight:700}
+.warn{color:#bd5142;font-size:.72rem;margin-top:8px}
+footer{margin-top:12px;text-align:center;color:#9a9388;font-size:.65rem}
+.hidden{display:none!important}
+@media(max-width:850px){.workspace{grid-template-columns:1fr;gap:18px}.stage{min-height:480px}.side{display:grid;grid-template-columns:1fr 1fr}.emotion-card{height:230px}.history-panel{grid-column:1/-1}.app-shell{width:calc(100% - 24px);margin:12px auto;padding:20px 18px}.controls{margin-top:40px}}
+@media(max-width:560px){.topbar{align-items:flex-start}.top-actions{display:none}.workspace{padding-top:6px}.stage{min-height:390px;padding:5px 0}.visualizer{height:170px;width:100%}.controls{margin-top:35px}.side{display:flex}.emotion-card{height:220px}.app-shell{width:100%;min-height:100vh;margin:0;border-radius:0;padding:18px 14px}.result-chips{gap:6px}.chip{font-size:.57rem;padding:7px 9px}}
 </style>
 </head>
 <body>
-<main>
-<h1>🎙️ Voice Sentiment</h1>
-<p class="sub">Speak and see whether you sound positive, negative or neutral.</p>
+<main class="app-shell">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">✳</span><span>voice<span style="font-weight:400">sense</span></span><small>LIVE PREVIEW</small></div>
+    <div class="top-actions"><button class="ghost" type="button" id="focusBtn">✧ Start listening</button><button class="ghost" type="button" id="typeBtn">⌨ Try typed text</button></div>
+  </header>
 
-<div class="card">
-  <div class="row">
-    <button id="mic" aria-label="Start or stop listening">🎤</button>
-    <div style="flex:1;min-width:140px">
-      <div id="status">Tap the mic to start</div>
-      <div id="hint">Best in Chrome or Edge. Allow the microphone when asked.</div>
-      <select id="lang" aria-label="Language">
-        <option value="en-IN">English (India)</option>
-        <option value="en-US">English (US)</option>
-        <option value="en-GB">English (UK)</option>
-      </select>
-    </div>
-  </div>
-  <div class="lvl"><i id="lvl"></i></div>
-  <div id="err" class="warn" hidden></div>
-</div>
+  <section class="workspace">
+    <section class="stage">
+      <div class="visualizer" id="visualizer" aria-label="Animated voice waveform">
+        <svg class="wave" viewBox="0 0 600 230" role="img" aria-label="Decorative voice waves">
+          <path class="w2" d="M25 116 C70 168 105 65 145 91 S215 164 258 112 S326 58 365 103 S435 164 476 111 S545 75 575 112"/>
+          <path class="w3" d="M25 113 C72 155 105 75 145 95 S215 180 258 116 S326 55 365 106 S435 177 476 116 S545 70 575 110"/>
+          <path class="w1" d="M25 116 C70 175 100 195 137 70 S205 67 250 116 S320 160 365 105 S430 66 475 116 S540 160 575 108"/>
+        </svg>
+      </div>
+      <div class="result-chips">
+        <div class="chip"><i class="dot" style="background:#f07832"></i><span id="chipLabel">SENTIMENT</span><b id="chipScore">—</b></div>
+        <div class="chip"><i class="dot" style="background:#f3c95b"></i>VOICE ENERGY <b id="energyChip">—</b></div>
+        <div class="chip"><i class="dot" style="background:#8bd6ad"></i>PITCH <b id="pitchChip">—</b></div>
+      </div>
+      <div class="controls">
+        <button class="control primary" id="mic" aria-label="Start or stop listening" title="Start or stop listening">🎙</button>
+        <button class="control stop" id="stopBtn" aria-label="Stop listening" title="Stop listening">×</button>
+        <button class="control" id="panelBtn" aria-label="Show or hide details" title="Show or hide details">◫</button>
+      </div>
+      <div class="statusline">
+        <div id="status">Ready when you are</div>
+        <span id="hint">Tap the microphone and start speaking</span>
+        <select id="lang" class="language" aria-label="Speech language">
+          <option value="en-IN">English (India)</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
+        </select>
+      </div>
+      <div class="level"><i id="lvl"></i></div>
+      <div id="err" class="warn" hidden></div>
+      <div class="input-panel hidden" id="inputPanel">
+        <div class="input-row"><input id="typed" placeholder="Type a sentence to analyze…"><button class="sm" id="go">Analyze</button></div>
+      </div>
+    </section>
 
-<div class="card">
-  <div id="live"><span class="interim">Your words will appear here…</span></div>
-</div>
+    <aside class="side" id="sidePanel">
+      <section class="emotion-card" aria-label="Emotion map illustration">
+        <div class="emotion-title">Sentiment landscape</div>
+        <span class="emotion-tag" style="--tag:#e88b53;left:39%;top:12%">Determination</span>
+        <span class="emotion-tag" style="--tag:#a4a0d8;right:8%;top:20%">Anxiety</span>
+        <span class="emotion-tag" style="--tag:#8bc7b0;right:5%;top:43%">Disgust</span>
+        <span class="emotion-tag" style="--tag:#6d9ebc;right:8%;top:60%">Sadness</span>
+        <span class="emotion-tag" style="--tag:#e9c45c;left:17%;bottom:22%">Joy</span>
+        <span class="emotion-tag" style="--tag:#e58e7b;left:9%;top:39%">Relief</span>
+        <span class="emotion-tag" style="--tag:#91b6b1;left:25%;top:62%">Interest</span>
+        <span class="emotion-tag" style="--tag:#d77e69;left:10%;top:25%">Tiredness</span>
+        <span class="emotion-tag" style="--tag:#d98e8b;right:7%;bottom:23%">Fear</span>
+        <span class="emotion-tag" style="--tag:#8acb9b;left:49%;bottom:13%">Surprise</span>
+        <span class="emotion-marker" id="face">😐</span>
+      </section>
 
-<div class="card res">
-  <div id="face">😐</div>
-  <div id="label" class="neutral">—</div>
-  <div class="gauge"><div id="mark"></div></div>
-  <div class="ends"><span>Negative</span><span>Neutral</span><span>Positive</span></div>
-  <div class="grid">
-    <div><b id="tone">—</b><span>Voice tone</span></div>
-    <div><b id="pitch">—</b><span>Avg pitch (Hz)</span></div>
-    <div><b id="score">—</b><span>Score (−1 to +1)</span></div>
-  </div>
-</div>
+      <section class="panel">
+        <div class="panel-head"><span>Live transcript</span><span>Speech to text</span></div>
+        <div id="live"><span class="interim">Your spoken words will appear here…</span></div>
+      </section>
 
-<div class="card">
-  <h2>Or type a sentence</h2>
-  <div class="row">
-    <input id="typed" placeholder="I’m really happy with this!">
-    <button class="sm" id="go">Analyze</button>
-  </div>
-</div>
+      <section class="panel">
+        <div class="panel-head"><span>Analysis result</span><span id="label" class="neutral">WAITING</span></div>
+        <div class="detected">
+          <div>Sentiment score<div class="bar"><i id="scoreBar" style="width:50%"></i></div></div><span class="value" id="score">—</span>
+          <div>Voice tone<div class="bar"><i id="toneBar" style="width:0%"></i></div></div><span class="value" id="tone">—</span>
+          <div>Average pitch<div class="bar"><i id="pitchBar" style="width:0%"></i></div></div><span class="value" id="pitch">—</span>
+        </div>
+      </section>
 
-<div class="card">
-  <h2>History</h2>
-  <div id="hist"><small style="color:var(--muted)">Nothing yet.</small></div>
-</div>
-<footer>Sentiment comes from the words; tone comes from loudness and pitch variation. It is a simple guide, not a perfect emotion detector.</footer>
+      <section class="panel history-panel">
+        <div class="panel-head"><span>Recent analysis</span><span>Latest 15</span></div>
+        <div id="hist"><small style="color:#938c80">Your analyzed sentences will appear here.</small></div>
+      </section>
+    </aside>
+  </section>
+  <footer>Words determine sentiment. Loudness and pitch provide simple voice cues — they are not a definitive emotion detector.</footer>
 </main>
 
 <script>
